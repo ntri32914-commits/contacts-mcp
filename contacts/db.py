@@ -1,0 +1,22 @@
+import sqlite3
+
+def get_conn(path=":memory:"):
+    conn = sqlite3.connect(path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+def init_db(conn):
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS groups (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE
+        ) STRICT;
+        
+        Create TABLE IF NOT EXISTS contacts (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            phone TEXT NOT NULL UNIQUE CHECK (length(phone) = 10),
+            group_id INTEGER NOT NULL REFERENCES groups(id) 
+        ) STRICT;
+    """)
