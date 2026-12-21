@@ -19,4 +19,5 @@ def init_db(conn):
             phone TEXT NOT NULL UNIQUE CHECK (length(phone) = 10),
             group_id INTEGER NOT NULL REFERENCES groups(id) 
         ) STRICT;
-    """)
+""")
+

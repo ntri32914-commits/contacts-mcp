@@ -41,7 +41,24 @@ def count_by_group(conn):
         FROM groups
         LEFT JOIN contacts ON groups.id = contacts.group_id
         GROUP BY groups.id
-        ORDER BY groups.name
+ORDER BY groups.name
         """
     )
     return [tuple(row) for row in cursor.fetchall()]
+
+def list_contacts(conn, group_id=None):
+    if group_id is not None:
+        cursor = conn.execute(
+            "SELECT * FROM contacts WHERE group_id = ? ORDER BY id",
+            (group_id,)
+        )
+    else:
+        cursor = conn.execute("SELECT * FROM contacts ORDER BY id")
+    return cursor.fetchall()
+
+def get_contact(conn, contact_id):
+    cursor = conn.execute(
+        "SELECT * FROM contacts WHERE id = ?",
+        (contact_id,)
+    )
+    return cursor.fetchone()

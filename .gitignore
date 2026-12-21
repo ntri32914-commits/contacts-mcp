@@ -3,3 +3,9 @@ __pycache__/
 .pytest_cache/
 *.db
 .env
+
+# Ghi chu ca nhan
+NOTES.md
+
+# Database
+data/
