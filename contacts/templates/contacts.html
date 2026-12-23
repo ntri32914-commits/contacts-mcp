@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Danh bạ</title>
+</head>
+<body>
+  <h1>Danh bạ</h1>
+  <p>Xin chào {{ user }}</p>
+  {% if error %}
+  <p style="color: red">{{ error }}</p>
+  {% endif %}
+
+  <form method="get" action="/">
+    <label for="group_id">Lọc nhóm:</label>
+    <select name="group_id" id="group_id">
+      <option value="">Tất cả</option>
+      {% for g in groups %}
+      <option value="{{ g.id }}" {% if g.id == selected %}selected{% endif %}>{{ g.name }}</option>
+      {% endfor %}
+    </select>
+    <button>Lọc</button>
+  </form>
+
+  <table border="1">
+    <tr><th>Tên</th><th>SĐT</th><th>Nhóm</th><th>Nguồn</th><th>Đổi số</th><th>Xóa</th></tr>
+    {% for c in contacts %}
+    <tr>
+      <td>{{ c.name }}</td>
+      <td>{{ c.phone }}</td>
+      <td>{{ c.group_name }}</td>
+      <td>{{ c.source }}</td>
+      <td>
+        <form method="post" action="/contacts/{{ c.id }}/changephone">
+          <input name="phone_in" placeholder="Số mới" required>
+          <button>Đổi</button>
+        </form>
+      </td>
+      <td>
+        <form method="post" action="/contacts/{{ c.id }}/delete">
+          <button>Xóa</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6">Chưa có liên hệ nào</td></tr>
+    {% endfor %}
+  </table>
+
+  <h2>Thêm liên hệ</h2>
+  <form method="post" action="/contacts">
+    <input name="name" placeholder="Tên" required>
+    <input name="phone" placeholder="SĐT (10 số)" required>
+    <select name="group_id" required>
+      <option value="">-- Chọn nhóm --</option>
+      {% for g in groups %}
+      <option value="{{ g.id }}">{{ g.name }}</option>
+      {% endfor %}
+    </select>
+    <button>Thêm</button>
+  </form>
+</body>
+</html>

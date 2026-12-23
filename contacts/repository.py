@@ -3,19 +3,19 @@ def add_group(conn, name):
         cursor = conn.execute("INSERT INTO groups (name) VALUES (?)", (name,))
     return cursor.lastrowid 
 
-def add_contact(conn, name, phone, group_id):
+def add_contact(conn, name, phone, group_id, source="api"):
     with conn:
         cursor = conn.execute(
-            "INSERT INTO contacts (name, phone, group_id) VALUES (?, ?, ?)",
-            (name, phone, group_id)
+            "INSERT INTO contacts (name, phone, group_id, source) VALUES (?, ?, ?, ?)",
+            (name, phone, group_id, source)
         )
     return cursor.lastrowid
 
-def update_phone(conn, contact_id, new_phone):
+def update_phone(conn, contact_id, new_phone, source="api"):
     with conn:
         cursor = conn.execute(
-            "UPDATE contacts SET phone = ? WHERE id = ?",
-            (new_phone, contact_id)
+            "UPDATE contacts SET phone = ?, source = ? WHERE id = ?",
+            (new_phone, source, contact_id)
         )
     return cursor.rowcount > 0
 
@@ -49,11 +49,24 @@ ORDER BY groups.name
 def list_contacts(conn, group_id=None):
     if group_id is not None:
         cursor = conn.execute(
-            "SELECT * FROM contacts WHERE group_id = ? ORDER BY id",
+            """
+            SELECT contacts.*, groups.name AS group_name
+            FROM contacts
+            JOIN groups ON contacts.group_id = groups.id
+            WHERE contacts.group_id = ?
+            ORDER BY contacts.id
+            """,
             (group_id,)
         )
     else:
-        cursor = conn.execute("SELECT * FROM contacts ORDER BY id")
+        cursor = conn.execute(
+            """
+            SELECT contacts.*, groups.name AS group_name
+            FROM contacts
+            JOIN groups ON contacts.group_id = groups.id
+            ORDER BY contacts.id
+            """
+        )
     return cursor.fetchall()
 
 def get_contact(conn, contact_id):
@@ -62,3 +75,6 @@ def get_contact(conn, contact_id):
         (contact_id,)
     )
     return cursor.fetchone()
+
+def list_groups(conn):
+    return conn.execute("SELECT id, name FROM groups ORDER BY name").fetchall()

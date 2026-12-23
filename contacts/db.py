@@ -21,3 +21,9 @@ def init_db(conn):
         ) STRICT;
 """)
 
+    columns = [row["name"] for row in conn.execute("PRAGMA table_info(contacts)")]
+    if "source" not in columns:
+        conn.execute("""
+            ALTER TABLE contacts ADD COLUMN source TEXT NOT NULL DEFAULT 'api'
+            CHECK (source IN ('web', 'api', 'agent'))
+        """)

@@ -1,12 +1,12 @@
 import os
 from fastapi.testclient import TestClient
-from contacts import api
+from contacts import api, deps
 
-api.DB_PATH = api.DB_PATH.parent /'demo_db'
-api.DB_PATH.unlink(missing_ok=True)
+deps.DB_PATH = deps.DB_PATH.parent / "demo.db"
+deps.DB_PATH.unlink(missing_ok=True)
 
 TOKEN = {"Authorization": f'Bearer {os.environ.get('API_TOKEN', 'dev-token')}'}
-WEB_AUTH = (api.WEB_USER, api.WEB_PASSWORD)
+WEB_AUTH = (deps.WEB_USER, deps.WEB_PASSWORD)
 def show(label, response):
     print(f'{label:<32} {response.status_code}')
 

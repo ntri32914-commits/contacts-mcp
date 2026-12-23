@@ -9,3 +9,9 @@ NOTES.md
 
 # Database
 data/
+
+# File macOS tu tao
+.DS_Store
+
+# File chay thu ca nhan
+thu.py
