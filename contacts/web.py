@@ -1,5 +1,4 @@
 import re
-import sqlite3
 from pathlib import Path
 from typing import Annotated
 
@@ -8,6 +7,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from contacts.deps import Db, User, check_password
+from contacts.errors import DuplicatePhone, GroupNotFound, NotFound
 from contacts.repository import add_contact, delete_contact, list_contacts, list_groups, update_phone
 
 router = APIRouter(dependencies=[Depends(check_password)])
@@ -48,16 +48,21 @@ def change_phone(contact_id: int, phone_in: Annotated[str, Form()], conn: Db):
     if not is_phone(phone_in):
         return back_home("bad_phone")
     try:
-        success = update_phone(conn, contact_id, phone_in, source="web")
-    except sqlite3.IntegrityError:
+        update_phone(conn, contact_id, phone_in, source="web")
+    except DuplicatePhone:
         return back_home("duplicate_phone")
-    return back_home() if success else back_home("not_found")
+    except NotFound:
+        return back_home("not_found")
+    return back_home()
 
 
 @router.post("/contacts/{contact_id}/delete")
 def remove_contact(contact_id: int, conn: Db):
-    success = delete_contact(conn, contact_id)
-    return back_home() if success else back_home("not_found")
+    try:
+        delete_contact(conn, contact_id)
+    except NotFound:
+        return back_home("not_found")
+    return back_home()
 
 
 @router.post("/contacts")
@@ -71,8 +76,8 @@ def create_contact(
         return back_home("bad_phone")
     try:
         add_contact(conn, name, phone, group_id, source="web")
-    except sqlite3.IntegrityError as e:
-        if e.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY":
-            return back_home("bad_group")
+    except GroupNotFound:
+        return back_home("bad_group")
+    except DuplicatePhone:
         return back_home("duplicate_phone")
     return back_home()

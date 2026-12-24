@@ -1,23 +1,41 @@
+import sqlite3
+
+from contacts.errors import DuplicatePhone, GroupNotFound, NotFound
+
+
 def add_group(conn, name):
     with conn:
         cursor = conn.execute("INSERT INTO groups (name) VALUES (?)", (name,))
     return cursor.lastrowid 
 
 def add_contact(conn, name, phone, group_id, source="api"):
-    with conn:
-        cursor = conn.execute(
-            "INSERT INTO contacts (name, phone, group_id, source) VALUES (?, ?, ?, ?)",
-            (name, phone, group_id, source)
-        )
+    try:
+        with conn:
+            cursor = conn.execute(
+                "INSERT INTO contacts (name, phone, group_id, source) VALUES (?, ?, ?, ?)",
+                (name, phone, group_id, source)
+            )
+    except sqlite3.IntegrityError as e:
+        if e.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY":
+            raise GroupNotFound from e
+        if e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE":
+            raise DuplicatePhone from e
+        raise
     return cursor.lastrowid
 
 def update_phone(conn, contact_id, new_phone, source="api"):
-    with conn:
-        cursor = conn.execute(
-            "UPDATE contacts SET phone = ?, source = ? WHERE id = ?",
-            (new_phone, source, contact_id)
-        )
-    return cursor.rowcount > 0
+    try:
+        with conn:
+            cursor = conn.execute(
+                "UPDATE contacts SET phone = ?, source = ? WHERE id = ?",
+                (new_phone, source, contact_id)
+            )
+    except sqlite3.IntegrityError as e:
+        if e.sqlite_errorname == "SQLITE_CONSTRAINT_UNIQUE":
+            raise DuplicatePhone from e
+        raise
+    if cursor.rowcount == 0:
+        raise NotFound
 
 def delete_contact(conn, contact_id):
     with conn:
@@ -25,7 +43,8 @@ def delete_contact(conn, contact_id):
             "DELETE FROM contacts WHERE id = ?",
             (contact_id,)
         )
-    return cursor.rowcount > 0
+    if cursor.rowcount == 0:
+        raise NotFound
 
 def search_by_name(conn, name):
     cursor = conn.execute(
