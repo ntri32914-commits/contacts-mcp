@@ -46,9 +46,23 @@ def delete_contact(conn, contact_id):
     if cursor.rowcount == 0:
         raise NotFound
 
+def delete_contacts(conn, contact_ids):
+    # One transaction: if any contact is missing, nothing is deleted
+    with conn:
+        for contact_id in contact_ids:
+            cursor = conn.execute("DELETE FROM contacts WHERE id = ?", (contact_id,))
+            if cursor.rowcount == 0:
+                raise NotFound
+
 def search_by_name(conn, name):
     cursor = conn.execute(
-        "SELECT * FROM contacts WHERE name LIKE ?",
+        """
+        SELECT contacts.*, groups.name AS group_name
+        FROM contacts
+        JOIN groups ON contacts.group_id = groups.id
+        WHERE contacts.name LIKE ?
+        ORDER BY contacts.id
+        """,
         (f"%{name}%",)
     )
     return cursor.fetchall()

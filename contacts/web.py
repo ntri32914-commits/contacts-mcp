@@ -15,10 +15,10 @@ templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
 ERRORS = {
-    "bad_phone": "Số điện thoại phải có đúng 10 chữ số",
-    "duplicate_phone": "Số điện thoại này đã có trong danh bạ",
-    "bad_group": "Nhóm không tồn tại",
-    "not_found": "Không tìm thấy liên hệ",
+    "bad_phone": "Phone number must have exactly 10 digits",
+    "duplicate_phone": "This phone number already exists",
+    "bad_group": "Group does not exist",
+    "not_found": "Contact not found",
 }
 
 

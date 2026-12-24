@@ -1,7 +1,10 @@
 import pytest
 
 from contacts.errors import DuplicatePhone, GroupNotFound, NotFound
-from contacts.repository import add_contact, count_by_group, delete_contact, get_contact, update_phone
+from contacts.repository import (
+    add_contact, count_by_group, delete_contact, delete_contacts,
+    get_contact, list_contacts, search_by_name, update_phone,
+)
 
 
 def test_add_contact(conn):
@@ -33,6 +36,25 @@ def test_delete_twice(conn):
     delete_contact(conn, 1)
     with pytest.raises(NotFound):
         delete_contact(conn, 1)
+
+
+def test_delete_contacts_keeps_group(conn):
+    binh = add_contact(conn, "Binh", "0912345678", 1)
+    delete_contacts(conn, [1, binh])
+    assert list_contacts(conn) == []
+    assert count_by_group(conn) == [("Family", 0), ("Job", 0)]
+
+
+def test_delete_contacts_all_or_nothing(conn):
+    with pytest.raises(NotFound):
+        delete_contacts(conn, [1, 99])
+    assert get_contact(conn, 1) is not None   # An is still there
+
+
+def test_search_by_name(conn):
+    add_contact(conn, "Binh", "0912345678", 2)
+    rows = search_by_name(conn, "bin")
+    assert [(row["name"], row["group_name"]) for row in rows] == [("Binh", "Job")]
 
 
 def test_count_by_group(conn):

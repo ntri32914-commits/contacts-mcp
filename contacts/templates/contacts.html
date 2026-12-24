@@ -1,29 +1,29 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Danh bạ</title>
+  <title>Contacts</title>
 </head>
 <body>
-  <h1>Danh bạ</h1>
-  <p>Xin chào {{ user }}</p>
+  <h1>Contacts</h1>
+  <p>Hello {{ user }}</p>
   {% if error %}
   <p style="color: red">{{ error }}</p>
   {% endif %}
 
   <form method="get" action="/">
-    <label for="group_id">Lọc nhóm:</label>
+    <label for="group_id">Filter by group:</label>
     <select name="group_id" id="group_id">
-      <option value="">Tất cả</option>
+      <option value="">All</option>
       {% for g in groups %}
       <option value="{{ g.id }}" {% if g.id == selected %}selected{% endif %}>{{ g.name }}</option>
       {% endfor %}
     </select>
-    <button>Lọc</button>
+    <button>Filter</button>
   </form>
 
   <table border="1">
-    <tr><th>Tên</th><th>SĐT</th><th>Nhóm</th><th>Nguồn</th><th>Đổi số</th><th>Xóa</th></tr>
+    <tr><th>Name</th><th>Phone</th><th>Group</th><th>Source</th><th>Change phone</th><th>Delete</th></tr>
     {% for c in contacts %}
     <tr>
       <td>{{ c.name }}</td>
@@ -32,32 +32,32 @@
       <td>{{ c.source }}</td>
       <td>
         <form method="post" action="/contacts/{{ c.id }}/changephone">
-          <input name="phone_in" placeholder="Số mới" required>
-          <button>Đổi</button>
+          <input name="phone_in" placeholder="New phone" required>
+          <button>Change</button>
         </form>
       </td>
       <td>
         <form method="post" action="/contacts/{{ c.id }}/delete">
-          <button>Xóa</button>
+          <button>Delete</button>
         </form>
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="6">Chưa có liên hệ nào</td></tr>
+    <tr><td colspan="6">No contacts yet</td></tr>
     {% endfor %}
   </table>
 
-  <h2>Thêm liên hệ</h2>
+  <h2>Add a contact</h2>
   <form method="post" action="/contacts">
-    <input name="name" placeholder="Tên" required>
-    <input name="phone" placeholder="SĐT (10 số)" required>
+    <input name="name" placeholder="Name" required>
+    <input name="phone" placeholder="Phone (10 digits)" required>
     <select name="group_id" required>
-      <option value="">-- Chọn nhóm --</option>
+      <option value="">-- Choose a group --</option>
       {% for g in groups %}
       <option value="{{ g.id }}">{{ g.name }}</option>
       {% endfor %}
     </select>
-    <button>Thêm</button>
+    <button>Add</button>
   </form>
 </body>
 </html>
