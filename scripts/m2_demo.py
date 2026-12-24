@@ -42,7 +42,7 @@ with TestClient(api.app) as client:
     show("Form with password", client.post(f"/contacts/{binh_id}/changephone",
          data={"phone_in": "0944444444"}, auth=WEB_AUTH, follow_redirects=False))
 
-    # Thêm ngoài đề: kiểm tra trang chủ
+    # Extra: check the home page
     show("GET / no password", client.get("/"))
     r = client.get("/", auth=WEB_AUTH)
     show("GET / with password", r)
