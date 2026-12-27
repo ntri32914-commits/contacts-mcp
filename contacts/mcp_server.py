@@ -1,17 +1,31 @@
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from typing import Annotated, TypedDict
 
 from mcp.server import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.exceptions import ResourceNotFoundError, ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
-
-from contacts import repository as repo
+from contacts import repository as repo, deps, errors
+from contacts.db import init_db
 from contacts.deps import get_db
 from contacts.errors import DuplicatePhone, NotFound
+from mcp.server.mcpserver import Elicit, ElicitationResult, Resolve
+from pydantic import BaseModel, Field
 
-mcp = MCPServer("contacts")
 open_db = contextmanager(get_db)
+
+@asynccontextmanager
+async def lifespan(server: MCPServer):
+    deps.DB_PATH.parent.mkdir(parents=True, exist_ok=True)  # create data/ if missing
+    with open_db() as conn:
+        init_db(conn)                                       # create tables if missing
+    yield           
+    
+mcp = MCPServer(
+    "contacts",
+    instructions="Manage contacts and groups. Always search by name before updating or deleting.",
+    lifespan=lifespan,
+)                                        # server runs here
 
 Name = Annotated[str, Field(min_length=1, max_length=100)]
 Phone = Annotated[str, Field(pattern=r"^[0-9]{10}$", description="Exactly 10 digits, no spaces")]
@@ -136,3 +150,71 @@ def contacts_delete_by_group(
             )
         repo.delete_contacts(conn, ids)
     return {"deleted": True, "contacts": [members[i] for i in ids]}
+
+
+@mcp.resource("contacts://stats", mime_type="application/json")
+def contacts_stats() -> dict:
+    """Total number of contacts and the number in each group."""
+    with open_db() as conn:
+        groups = repo.count_by_group(conn)
+    return {
+        "total": sum(count for _, count in groups),
+        "groups": [{"name": name, "contact_count": count} for name, count in groups],
+    }
+
+
+@mcp.resource("contacts://group/{group_name}", mime_type="application/json")
+def contacts_in_group(group_name: str) -> list[Contact]:
+    """All contacts in one group."""
+    with open_db() as conn:
+        try:
+            group = find_group(conn, group_name)
+        except ToolError as e:
+            raise ResourceNotFoundError(str(e))
+        return [to_contact(row) for row in repo.list_contacts(conn, group["id"])]
+
+
+@mcp.prompt()
+def review_group(group_name: str) -> str:
+    """Check one group for duplicate or unusual contacts, without changing anything."""
+    return (
+        f'Review the contacts in the group "{group_name}".\n'
+        f"1. Read the resource contacts://group/{group_name}. If you cannot read it, ask me to attach it.\n"
+        "2. List possible duplicates and unusual names or phone numbers, with their ids.\n"
+        "3. Suggest what to fix, but do not change or delete anything."
+    )
+
+class ConfirmDelete(BaseModel):
+    confirm: bool = Field(description="Tick to delete this contact")
+
+
+def contact_not_found(contact_id):
+    return ToolError(f"No contact with id {contact_id}. Call contacts_search to find the right id.")
+
+
+def ask_before_delete(contact_id: int) -> Elicit[ConfirmDelete]:
+    with open_db() as conn:
+        contact = repo.get_contact(conn, contact_id)
+    if contact is None:
+        raise contact_not_found(contact_id)
+    return Elicit(f"Delete {contact['name']} ({contact['phone']})? This cannot be undone.", ConfirmDelete)
+
+
+@mcp.tool(annotations=ToolAnnotations(destructive_hint=True))
+def contacts_delete_contact(
+    contact_id: Annotated[int, Field(ge=1, description="Id from contacts_search")],
+    answer: Annotated[ElicitationResult[ConfirmDelete], Resolve(ask_before_delete)],
+) -> str:
+    """Delete one contact. This cannot be undone. The server asks the user to confirm.
+    Call contacts_search first to get the id."""
+    if answer.action != "accept" or not answer.data.confirm:
+        return "The user did not approve. Nothing was deleted."
+    with open_db() as conn:
+        try:
+            repo.delete_contact(conn, contact_id)
+        except NotFound:
+            raise contact_not_found(contact_id)
+    return f"Deleted contact {contact_id}."
+
+if __name__ == "__main__":
+    mcp.run()

@@ -1,9 +1,16 @@
 import sqlite3
 
+
+def _casefold(s):
+    return s.casefold() if s is not None else None
+
+
 def get_conn(path=":memory:"):
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # SQLite's LIKE only ignores case for ASCII letters
+    conn.create_function("casefold", 1, _casefold, deterministic=True)
     return conn
 
 def init_db(conn):

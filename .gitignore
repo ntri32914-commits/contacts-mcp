@@ -16,3 +16,6 @@ data/
 # File chay thu ca nhan
 thu.py
 scripts/practice_mcp.py
+
+# MCP config with a path that only exists on this machine
+.mcp.json

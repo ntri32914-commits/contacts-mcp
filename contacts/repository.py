@@ -60,10 +60,10 @@ def search_by_name(conn, name):
         SELECT contacts.*, groups.name AS group_name
         FROM contacts
         JOIN groups ON contacts.group_id = groups.id
-        WHERE contacts.name LIKE ?
+        WHERE instr(casefold(contacts.name), ?) > 0
         ORDER BY contacts.id
         """,
-        (f"%{name}%",)
+        (name.casefold(),)
     )
     return cursor.fetchall()
 
